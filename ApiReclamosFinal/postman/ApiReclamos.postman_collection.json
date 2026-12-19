@@ -1,0 +1,1223 @@
+{
+  "info": {
+    "name": "API Reclamos - Examen Final POEA",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecutar las carpetas en orden. Base local: http://localhost:5083. Las pruebas guardan el ID del reclamo automáticamente. Cada ejecución completa registra un reclamo nuevo; las solicitudes inválidas no deben guardar registros."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5083",
+      "type": "string"
+    },
+    {
+      "key": "categoriaID",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "categoriaInactivaID",
+      "value": "4",
+      "type": "string"
+    },
+    {
+      "key": "estadoID",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "reclamoID",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "numeroReclamo",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fechaRegistro",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reclamoCreado",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idInexistente",
+      "value": "2147483647",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Siete endpoints requeridos",
+      "item": [
+        {
+          "name": "01 - Listar categorías activas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/categorias",
+            "description": "Resultado esperado: HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const categorias = pm.response.json();",
+                  "pm.test(\"Solo categorías activas\", function () { pm.expect(categorias).to.be.an(\"array\").that.is.not.empty; categorias.forEach(c => pm.expect(c.estado).to.eql(true)); });",
+                  "if (categorias.length) pm.collectionVariables.set(\"categoriaID\", categorias[0].categoriaID);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Consultar categoría por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/categorias/{{categoriaID}}",
+            "description": "Resultado esperado: HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Categoría solicitada\", function () { pm.expect(pm.response.json().categoriaID).to.eql(Number(pm.collectionVariables.get(\"categoriaID\"))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Listar estados",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/estados",
+            "description": "Resultado esperado: HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const estados=pm.response.json();",
+                  "pm.test(\"Existe Pendiente\", function () { pm.expect(estados.some(e => e.descripcion === \"Pendiente\")).to.eql(true); });",
+                  "const siguiente=estados.find(e => e.descripcion === \"En proceso\"); if(siguiente) pm.collectionVariables.set(\"estadoID\", siguiente.estadoID);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Consultar estado por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/estados/{{estadoID}}",
+            "description": "Resultado esperado: HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Estado solicitado\", function () { pm.expect(pm.response.json().estadoID).to.eql(Number(pm.collectionVariables.get(\"estadoID\"))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Registrar reclamo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Enviar únicamente los cinco campos permitidos. Guarda el ID generado para las consultas y la actualización posteriores.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Lorena Benítez\",\n  \"documento\": \"6509123\",\n  \"asunto\": \"Error al descargar una constancia\",\n  \"categoriaID\": {{categoriaID}},\n  \"descripcion\": \"El portal muestra un error al descargar la constancia de inscripción.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Número, fecha y estado automáticos\", function () { pm.expect(r.reclamoID).to.be.above(0); pm.expect(r.numeroReclamo).to.match(/^REC-[0-9A-F]{26}$/); pm.expect(r.nombreEstado).to.eql(\"Pendiente\"); pm.expect(Number.isNaN(Date.parse(r.fechaRegistro))).to.eql(false); pm.expect(r.categoriaID).to.eql(Number(pm.collectionVariables.get(\"categoriaID\"))); });",
+                  "pm.test(\"Encabezado Location\", function () { pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/reclamos/\" + r.reclamoID); });",
+                  "if(pm.response.code === 201) { pm.collectionVariables.set(\"reclamoID\",r.reclamoID); pm.collectionVariables.set(\"numeroReclamo\",r.numeroReclamo); pm.collectionVariables.set(\"fechaRegistro\",r.fechaRegistro); pm.collectionVariables.set(\"reclamoCreado\",JSON.stringify(r)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Listar reclamos con relaciones",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const lista=pm.response.json();",
+                  "pm.test(\"Incluye el reclamo creado y las relaciones\", function () { const r=lista.find(x => x.reclamoID===Number(pm.collectionVariables.get(\"reclamoID\"))); pm.expect(r).to.be.an(\"object\"); pm.expect(r).to.have.all.keys(\"reclamoID\",\"numeroReclamo\",\"nombreSolicitante\",\"documento\",\"asunto\",\"categoriaID\",\"nombreCategoria\",\"descripcion\",\"estadoID\",\"nombreEstado\",\"fechaRegistro\"); pm.expect(r.nombreCategoria).to.be.a(\"string\").that.is.not.empty; pm.expect(r.nombreEstado).to.eql(\"Pendiente\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - Consultar reclamo por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos/{{reclamoID}}",
+            "description": "Resultado esperado: HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Detalle del reclamo creado\", function () { const r=pm.response.json(); pm.expect(r.reclamoID).to.eql(Number(pm.collectionVariables.get(\"reclamoID\"))); pm.expect(r.numeroReclamo).to.eql(pm.collectionVariables.get(\"numeroReclamo\")); pm.expect(r.nombreEstado).to.eql(\"Pendiente\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Seguimiento del reclamo",
+      "item": [
+        {
+          "name": "08 - Actualizar estado del reclamo",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos/{{reclamoID}}/estado",
+            "description": "Operación adicional para cubrir la actualización de estado mencionada en el contexto del examen. Ejecutar después del registro.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estadoID\": {{estadoID}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Cambia únicamente el estado\", function () { const r=pm.response.json(); const inicial=JSON.parse(pm.collectionVariables.get(\"reclamoCreado\")); pm.expect(r.estadoID).to.eql(Number(pm.collectionVariables.get(\"estadoID\"))); [\"reclamoID\",\"numeroReclamo\",\"nombreSolicitante\",\"documento\",\"asunto\",\"categoriaID\",\"nombreCategoria\",\"descripcion\",\"fechaRegistro\"].forEach(k=>pm.expect(r[k]).to.eql(inicial[k])); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Confirmar estado actualizado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos/{{reclamoID}}",
+            "description": "Resultado esperado: HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Estado persistido\", function () { pm.expect(pm.response.json().estadoID).to.eql(Number(pm.collectionVariables.get(\"estadoID\"))); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Validaciones y errores",
+      "item": [
+        {
+          "name": "Categorias - ID inexistente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/categorias/{{idInexistente}}",
+            "description": "Resultado esperado: HTTP 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(404); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Estados - ID inexistente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/estados/{{idInexistente}}",
+            "description": "Resultado esperado: HTTP 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(404); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reclamos - ID inexistente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos/{{idInexistente}}",
+            "description": "Resultado esperado: HTTP 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(404); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar categoría inactiva por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/categorias/{{categoriaInactivaID}}",
+            "description": "Resultado esperado: HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Categoría inactiva\",function(){pm.expect(pm.response.json().estado).to.eql(false);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Categoría inexistente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 404.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Lorena Benítez\",\n  \"documento\": \"6509123\",\n  \"asunto\": \"Error al descargar una constancia\",\n  \"categoriaID\": {{idInexistente}},\n  \"descripcion\": \"El portal muestra un error al descargar la constancia de inscripción.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(404); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Categoría inactiva",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Lorena Benítez\",\n  \"documento\": \"6509123\",\n  \"asunto\": \"Error al descargar una constancia\",\n  \"categoriaID\": {{categoriaInactivaID}},\n  \"descripcion\": \"El portal muestra un error al descargar la constancia de inscripción.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(409); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Categoría con ID cero",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Lorena Benítez\",\n  \"documento\": \"6509123\",\n  \"asunto\": \"Error al descargar una constancia\",\n  \"categoriaID\": 0,\n  \"descripcion\": \"El portal muestra un error al descargar la constancia de inscripción.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Campo obligatorio omitido - nombreSolicitante",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documento\": \"6509123\",\n  \"asunto\": \"Error al descargar una constancia\",\n  \"categoriaID\": {{categoriaID}},\n  \"descripcion\": \"El portal muestra un error al descargar la constancia de inscripción.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Campo obligatorio omitido - documento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Lorena Benítez\",\n  \"asunto\": \"Error al descargar una constancia\",\n  \"categoriaID\": {{categoriaID}},\n  \"descripcion\": \"El portal muestra un error al descargar la constancia de inscripción.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Campo obligatorio omitido - asunto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Lorena Benítez\",\n  \"documento\": \"6509123\",\n  \"categoriaID\": {{categoriaID}},\n  \"descripcion\": \"El portal muestra un error al descargar la constancia de inscripción.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Campo obligatorio omitido - categoriaID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Lorena Benítez\",\n  \"documento\": \"6509123\",\n  \"asunto\": \"Error al descargar una constancia\",\n  \"descripcion\": \"El portal muestra un error al descargar la constancia de inscripción.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Campo obligatorio omitido - descripcion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Lorena Benítez\",\n  \"documento\": \"6509123\",\n  \"asunto\": \"Error al descargar una constancia\",\n  \"categoriaID\": {{categoriaID}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Longitud excedida - nombreSolicitante",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"documento\": \"6509123\",\n  \"asunto\": \"Error al descargar una constancia\",\n  \"categoriaID\": {{categoriaID}},\n  \"descripcion\": \"El portal muestra un error al descargar la constancia de inscripción.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Longitud excedida - documento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Lorena Benítez\",\n  \"documento\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"asunto\": \"Error al descargar una constancia\",\n  \"categoriaID\": {{categoriaID}},\n  \"descripcion\": \"El portal muestra un error al descargar la constancia de inscripción.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Longitud excedida - asunto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Lorena Benítez\",\n  \"documento\": \"6509123\",\n  \"asunto\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"categoriaID\": {{categoriaID}},\n  \"descripcion\": \"El portal muestra un error al descargar la constancia de inscripción.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Descripción en blanco",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Lorena Benítez\",\n  \"documento\": \"6509123\",\n  \"asunto\": \"Error al descargar una constancia\",\n  \"categoriaID\": {{categoriaID}},\n  \"descripcion\": \"   \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Campo prohibido en creación - estadoID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Lorena Benítez\",\n  \"documento\": \"6509123\",\n  \"asunto\": \"Error al descargar una constancia\",\n  \"categoriaID\": {{categoriaID}},\n  \"descripcion\": \"El portal muestra un error al descargar la constancia de inscripción.\",\n  \"estadoID\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Campo prohibido en creación - fechaRegistro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Lorena Benítez\",\n  \"documento\": \"6509123\",\n  \"asunto\": \"Error al descargar una constancia\",\n  \"categoriaID\": {{categoriaID}},\n  \"descripcion\": \"El portal muestra un error al descargar la constancia de inscripción.\",\n  \"fechaRegistro\": \"2000-01-01T00:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Campo prohibido en creación - numeroReclamo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSolicitante\": \"Lorena Benítez\",\n  \"documento\": \"6509123\",\n  \"asunto\": \"Error al descargar una constancia\",\n  \"categoriaID\": {{categoriaID}},\n  \"descripcion\": \"El portal muestra un error al descargar la constancia de inscripción.\",\n  \"numeroReclamo\": \"NUMERO-DEL-CLIENTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "JSON mal formado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"asunto\":}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar a estado inexistente",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos/{{reclamoID}}/estado",
+            "description": "Resultado esperado: HTTP 404.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estadoID\": {{idInexistente}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(404); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar reclamo inexistente",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos/{{idInexistente}}/estado",
+            "description": "Resultado esperado: HTTP 404.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estadoID\": {{estadoID}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(404); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar sin estado",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos/{{reclamoID}}/estado",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar con campos adicionales",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reclamos/{{reclamoID}}/estado",
+            "description": "Resultado esperado: HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estadoID\": {{estadoID}},\n  \"asunto\": \"No permitido\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error controlado\", function () { const b=pm.response.json(); pm.expect(b.codigo).to.eql(400); pm.expect(b.mensaje).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
